@@ -1,0 +1,1 @@
+{"name": "منظم وقتي", "short_name": "وقتي", "start_url": "./", "display": "standalone", "dir": "rtl", "lang": "ar", "background_color": "#0f766e", "theme_color": "#0f766e", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
