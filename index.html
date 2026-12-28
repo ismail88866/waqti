@@ -98,6 +98,16 @@ html.dark .card{background:rgba(16,20,27,.84);border-color:#252e3c}html.dark .ca
 html.dark nav{background:#0b0e14}html.dark .hero .ring b,html.dark .pie div{background:#10141b;color:#fff}
 html.dark .task{background:hsl(var(--c) 35% 13%)}
 </style>
+<style>
+.month{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;direction:rtl;text-align:center}
+.month small{color:var(--mut)}
+.sq{aspect-ratio:1;border-radius:7px;background:var(--line);position:relative;border:0;padding:0;min-height:0;font-size:.72rem;color:var(--fg);display:grid;place-items:center}
+.sq[data-l="1"]{background:hsl(var(--h) 70% 50%/.28)}.sq[data-l="2"]{background:hsl(var(--h) 72% 46%/.52)}.sq[data-l="3"]{background:hsl(var(--h) 75% 42%/.76);color:#fff}.sq[data-l="4"]{background:hsl(var(--h) 85% 26%);color:#fff;font-weight:800}
+.sq.future{background:transparent;border:1px dashed var(--line);color:var(--mut)}.sq.now{outline:2px solid var(--fg)}
+.year{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.year .month{gap:2px}.year .sq{border-radius:3px;font-size:0}
+.legend{display:flex;gap:4px;align-items:center;justify-content:center;margin-top:8px}.legend .sq{width:16px}
+svg.line{width:100%;height:auto;direction:ltr}svg.line text{fill:var(--mut);font-size:11px}
+</style>
 </head>
 <body>
 <div id="words" aria-hidden="true"></div>
@@ -157,8 +167,8 @@ function initLog(){if(log)return;log={};try{for(let i=0;i<localStorage.length;i+
 function graph(){const t={};for(const [key,v] of Object.entries(log))if(range=="all"||key.startsWith(wk+"|"))t[v.k]=(t[v.k]||0)+(+v.m||0);
  const keys=SUB.filter(k=>range=="week"?(t[k]||D.some((_,d)=>C.plan[d][k]>0)):t[k]),sum=keys.reduce((a,k)=>a+(t[k]||0),0),max=Math.max(1,...keys.map(k=>t[k]||0)),hrs=m=>Math.floor(m/60)+":"+String(Math.round(m%60)).padStart(2,"0");
  const pick=(a,v,n,cur)=>`<button class="${cur==v?"on":""}" data-${a}="${v}">${n}</button>`;
- let h=`<div class="btns">${pick("range","week","هذا الأسبوع",range)}${pick("range","all","الكل",range)}</div><div class="btns">${pick("kind","bar","📊 أعمدة",kind)}${pick("kind","pie","🥧 دائري",kind)}</div><div class="card">`;
- if(kind=="bar")h+=`<div class="chart">`+keys.map(k=>`<div class="col" style="--c:${ICON[k][1]}" aria-label="${S[k]} ${hrs(t[k]||0)}"><b>${hrs(t[k]||0)}</b><i style="height:${(t[k]||0)/max*75}%"></i><span>${ICON[k][0]}</span></div>`).join("")+`</div>`;
+ let h=heat()+`<div class="btns">${pick("range","week","هذا الأسبوع",range)}${pick("range","all","الكل",range)}</div><div class="btns">${pick("kind","bar","📈 منكسر",kind)}${pick("kind","pie","🥧 دائري",kind)}</div><div class="card">`;
+ if(kind=="bar")h+=lineChart();
  else{let a=0;const seg=keys.filter(k=>t[k]).map(k=>{const b=a+t[k]/sum*100,x=`hsl(${ICON[k][1]} 85% 55%) ${a}% ${b}%`;a=b;return x});h+=`<div class="pie" style="background:${sum?"conic-gradient("+seg.join()+")":"var(--line)"}"><div><bdi dir="ltr">${hrs(sum)}</bdi></div></div>`}
  h+=`</div><div class="card">`+keys.map(k=>`<div class="row" style="--c:${ICON[k][1]}"><span><i class="key"></i>${ICON[k][0]} ${S[k]}</span><span><b>${dur(t[k]||0)}</b> <span class="mut">${sum?Math.round((t[k]||0)/sum*100):0}%</span></span></div>`).join("")+`<div class="row"><b>المجموع</b><b>${dur(sum)}</b></div></div>`;
  return h+`<div class="card"><b>➕ قريت خارج البرنامج</b><div class="btns"><select id="xs" aria-label="المادة">${SUB.map(k=>`<option value="${k}">${S[k]}</option>`).join("")}</select><input class="num" id="xm" type="number" min="1" value="30" aria-label="الدقائق"><button class="on" id="xadd">زيد الدقائق</button></div><div class="btns"><button id="xundo">تراجع عن آخر إضافة</button></div></div>`}
@@ -189,6 +199,20 @@ function music(){const on=songs.length&&!$("player").paused;
  <h2>أصوات الأجواء</h2><p class="mut">يمكنك تشغيل أكثر من صوت معاً.</p><div class="grid">${Object.entries(AMB).map(([k,v])=>`<button class="${amb[k]?"on":""}" data-amb="${k}">${v[0]}</button>`).join("")}</div>
  <div class="card"><label>🔊 مستوى الصوت<input type="range" id="vol" min="0" max="100" value="${C.vol}"></label></div>`}
 function drawTrees(){$("trees").innerHTML=Array.from({length:11},(_,i)=>{const x=i*40+(i%3)*6,h=60+(i*37)%70;return `<g style="animation-delay:${-i*.7}s"><rect x="${x-3}" y="${150-h/2}" width="6" height="${h/2}" fill="#6b4f35"/><path d="M${x} ${150-h} L${x+22} ${150-h/2.6} L${x-22} ${150-h/2.6} Z M${x} ${150-h-18} L${x+16} ${150-h+22} L${x-16} ${150-h+22} Z" fill="hsl(${140+i*5} 45% ${32+i%4*5}%)"/></g>`}).join("")}
+let heatYear=false,picked="";
+const MONTHS=["يناير","فبراير","مارس","أبريل","ماي","يونيو","يوليوز","غشت","شتنبر","أكتوبر","نونبر","دجنبر"];
+const dkey=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+function byDay(){const r={};for(const [key,v] of Object.entries(log)){const [w,id]=key.split("|");let d;if(id[0]=="x")d=new Date(+id.slice(1));else{const [y,m,day_]=w.split("-").map(Number);d=new Date(y,m-1,day_+ +id[0])}const n=dkey(d);r[n]=(r[n]||0)+(+v.m||0)}return r}
+function square(d,data,label){const n=dkey(d),m=data[n]||0,w=(d.getDay()+6)%7,goal=study(w),now=new Date(),future=d>now&&n!=dkey(now),p=m?Math.min(1,m/(goal||m)):0,l=!m?0:p>=1?4:p>=.67?3:p>=.34?2:1;
+ return `<button class="sq${future?" future":""}${n==dkey(now)?" now":""}" data-l="${l}" data-date="${n}" aria-label="${n}: ${dur(m)}">${label?d.getDate():""}</button>`}
+function monthGrid(y,mo,data,label){const first=(new Date(y,mo,1).getDay()+6)%7,len=new Date(y,mo+1,0).getDate();return `<div class="month">${label?["ن","ث","ر","خ","ج","س","ح"].map(x=>`<small>${x}</small>`).join(""):""}${"<span></span>".repeat(first)}${Array.from({length:len},(_,i)=>square(new Date(y,mo,i+1),data,label)).join("")}</div>`}
+function heat(){const data=byDay(),now=new Date(),y=now.getFullYear();
+ let h=`<div class="card"><div class="row"><b>🗓️ أيام المراجعة — ${heatYear?y:MONTHS[now.getMonth()]}</b><button id="zoom">${heatYear?"🔍 الشهر":"🔎 السنة كاملة"}</button></div>`;
+ h+=heatYear?`<div class="year">${MONTHS.map((n,i)=>`<div><div class="mut">${n}</div>${monthGrid(y,i,data,false)}</div>`).join("")}</div>`:monthGrid(y,now.getMonth(),data,true);
+ return h+`<div class="legend"><span class="mut">قليل</span>${[0,1,2,3,4].map(l=>`<span class="sq" data-l="${l}"></span>`).join("")}<span class="mut">كامل</span></div><div class="mut" id="daymsg">${picked||"اضغط على مربع لترى وقت ذلك اليوم."}</div></div>`}
+function lineChart(){const data=byDay(),now=new Date(),n=range=="week"?7:30,start=new Date(now);start.setDate(now.getDate()-(n-1));
+ const P=Array.from({length:n},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return{d,m:data[dkey(d)]||0,future:d>now}}),max=Math.max(60,...P.map(p=>p.m)),X=i=>34+i*(316/(n-1)),Y=m=>170-m/max*145,shown=P.filter(p=>!p.future),pts=shown.map((p,i)=>X(i).toFixed(1)+","+Y(p.m).toFixed(1)).join(" ");
+ return `<b>📈 ${n==7?"آخر 7 أيام":"آخر 30 يوماً"}</b><svg class="line" viewBox="0 0 364 200" role="img" aria-label="ساعات المراجعة حسب اليوم">${[0,.5,1].map(f=>`<line x1="34" x2="350" y1="${Y(max*f)}" y2="${Y(max*f)}" stroke="var(--line)"/><text x="0" y="${Y(max*f)+4}">${+(max*f/60).toFixed(1)}h</text>`).join("")}<polygon points="34,170 ${pts} ${X(shown.length-1).toFixed(1)},170" fill="var(--ac)" opacity=".13"/><polyline points="${pts}" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${shown.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.m)}" r="${n>7?2.5:4.5}" fill="var(--ac)"/>`).join("")}${P.map((p,i)=>n==7||i%7==1?`<text x="${X(i)}" y="190" text-anchor="middle">${p.d.getDate()}/${p.d.getMonth()+1}</text>`:"").join("")}</svg>`}
 const nameOf=id=>S[id.length==1?id:id.slice(1)];
 function streak(){let n=0;const d=new Date();for(let i=0;i<400;i++,d.setDate(d.getDate()-1)){const w=(d.getDay()+6)%7,m=new Date(d);m.setDate(m.getDate()-w);const dn=get("done-"+m.getFullYear()+"-"+(m.getMonth()+1)+"-"+m.getDate(),{}),p=plan(w);if(!p.length)continue;if(p.every(([k])=>dn[w+k]))n++;else if(i)break}return n}
 function hero(){const t=today(),p=plan(t),ok=p.filter(([k])=>done[t+k]).length,pc=p.length?Math.round(ok/p.length*100):0,now=new Date(),hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),next=[...C.school[t]].sort().find(c=>c[0].slice(-5)>hm);
@@ -278,6 +302,8 @@ document.addEventListener("click",e=>{
  else if(x.range){range=x.range;render()}else if(x.kind){kind=x.kind;render()}
  else if(b.id=="xadd"){const k=$("xs").value,m=+$("xm").value;if(m>0&&m<=1440){log[wk+"|x"+Date.now()]={k,m};set("log",log);render()}}
  else if(b.id=="xundo"){const last=Object.keys(log).filter(n=>n.split("|")[1][0]=="x").sort((a,b)=>a.split("|")[1].localeCompare(b.split("|")[1])).pop();if(last){delete log[last];set("log",log);render()}}
+ else if(b.id=="zoom"){heatYear=!heatYear;picked="";render()}
+ else if(x.date){const m=byDay()[x.date]||0;picked=x.date.split("-").reverse().join("/")+" — راجعت "+dur(m);$("daymsg").textContent=picked}
  else if(b.id=="pomo")start("o",25);else if(b.id=="fbreak")start("b",5);
  else if(b.id=="copy"){const v=JSON.stringify({cfg:C,done,wk,log});$("bk").value=v;$("bk").select();try{navigator.clipboard.writeText(v).then(()=>$("msg").textContent="تم النسخ",()=>$("msg").textContent="انسخ الرمز يدوياً")}catch(e){$("msg").textContent="انسخ الرمز يدوياً"}}
  else if(b.id=="restore"){try{const o=JSON.parse($("bk").value);if(!o.cfg)throw 0;C=clean(o.cfg);save();if(o.wk==wk){done=Object.assign({},o.done);set("done-"+wk,done)}if(o.log){log={};for(const [n,v] of Object.entries(o.log))if(n.includes("|")&&v&&SUB.includes(v.k))log[n]={k:v.k,m:Math.max(0,+v.m||0)};set("log",log)}paint();render();$("msg").textContent="تم الاسترجاع"}catch(e){$("msg").textContent="الرمز غير صحيح"}}
