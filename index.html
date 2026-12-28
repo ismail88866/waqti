@@ -58,8 +58,15 @@ nav{background:rgba(255,255,255,.92);border-radius:22px 22px 0 0;box-shadow:0 -6
 @keyframes drop{to{transform:translate(var(--x),105vh) rotate(720deg)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}.confetti{display:none}}
 </style>
+<style>
+#words{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;direction:ltr}
+#words span{position:absolute;white-space:nowrap;font-weight:900;line-height:1;letter-spacing:-.02em;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(90deg,hsl(var(--c) 85% 48%/.38) 0%,hsl(var(--c) 85% 52%/.28) 45%,hsl(var(--c) 85% 55%/0) 98%);animation:sway 9s ease-in-out infinite alternate}
+@keyframes sway{from{transform:translateX(-10px);opacity:.65}to{transform:translateX(16px);opacity:1}}
+.card{background:rgba(255,255,255,.74)}.card.hero{background:var(--g)}
+</style>
 </head>
 <body>
+<div id="words" aria-hidden="true"></div>
 <canvas id="snow"></canvas>
 <div id="full" hidden><div id="fname"></div><div id="fclock"></div><div class="btns"><button data-add="-5">−5 د</button><button data-add="5">+5 د</button></div><button id="fpause">إيقاف مؤقت</button><button id="fbreak" class="on" hidden>ابدأ استراحة 5 د</button><button id="fclose"></button></div>
 <main>
@@ -196,6 +203,8 @@ document.addEventListener("input",e=>{const t=e.target,x=t.dataset,v=Math.max(0,
  else if(x.k){if(x.k.startsWith("p:"))C.plan[day][x.k.slice(2)]=v;else C[x.k]=x.k=="custom"?v:v*60;save()}});
 document.addEventListener("change",e=>{if(e.target.dataset.exam!=null){C.exam=e.target.value;save()}const c=e.target.dataset.c;if(c){done[c]=e.target.checked;set("done-"+wk,done);render();if(done[c])party()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(T&&T.end)awake(true);tick()}});
+const W=["FOCUS","DREAM BIG","BELIEVE","KEEP GOING","DISCIPLINE","YOU CAN","NEVER QUIT","SUCCESS","WORK HARD","STAY STRONG","LEARN","RISE","BE PROUD","HOPE"];
+W.forEach((w,i)=>{const e=document.createElement("span"),size=Math.min(17,92/(w.length*.68));e.textContent=w;e.style.cssText=`top:${1+i*7.1}%;left:${[4,30,10,42,2,36,16][i%7]}%;font-size:${size*(i%3?0.8:1)}vw;--c:calc(var(--h) + ${(i%5)*35});animation-delay:${-i*1.3}s`;$("words").appendChild(e)});
 paint();render();center();quote();setInterval(quote,20000);setInterval(tick,1000);snow();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
