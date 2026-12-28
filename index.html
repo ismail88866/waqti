@@ -64,6 +64,18 @@ nav{background:rgba(255,255,255,.92);border-radius:22px 22px 0 0;box-shadow:0 -6
 @keyframes sway{from{transform:translateX(-10px);opacity:.65}to{transform:translateX(16px);opacity:1}}
 .card{background:rgba(255,255,255,.74)}.card.hero{background:var(--g)}
 </style>
+<style>
+nav button{font-size:.68rem}
+.chart{display:flex;align-items:flex-end;gap:4px;height:240px;direction:rtl}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.68rem;gap:3px}
+.col i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(hsl(var(--c) 85% 55%),hsl(var(--c) 80% 72%));animation:grow .6s ease}
+@keyframes grow{from{height:0}}
+.col b{direction:ltr;white-space:nowrap}.col span{font-size:1.1rem}
+.pie{width:220px;height:220px;border-radius:50%;margin:6px auto;display:grid;place-items:center;animation:in .5s ease}
+.pie div{width:120px;height:120px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;font-weight:800}
+.key{width:14px;height:14px;border-radius:5px;display:inline-block;background:hsl(var(--c) 85% 55%);margin-inline-end:8px;vertical-align:-2px}
+select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px;min-width:0}
+</style>
 </head>
 <body>
 <div id="words" aria-hidden="true"></div>
@@ -115,6 +127,17 @@ function showAvg(){SUB.forEach(k=>{if($("avg-"+k))$("avg-"+k).textContent=fmt(me
 const ICON={m:["📐",215],p:["⚛️",270],v:["🧬",135],f:["🇫🇷",345],a:["📖",30],e:["🔤",190],s:["🌍",165],i:["🕌",95],h:["💭",300]};
 function party(){for(let i=0;i<60;i++){const c=document.createElement("i");c.className="confetti";c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 90% 58%);--x:${Math.random()*120-60}px;animation-delay:${Math.random()*.4}s`;document.body.appendChild(c);setTimeout(()=>c.remove(),2500)}}
 function center(){const d=$("days"),b=d.querySelector&&d.querySelector(".on");if(b)d.scrollBy(b.getBoundingClientRect().left+b.offsetWidth/2-d.getBoundingClientRect().left-d.offsetWidth/2,0)}
+let log=get("log",null),range="week",kind="bar";
+function logIt(id,on){const key=wk+"|"+id,d=+id[0],k=id.slice(1),m=C.plan[d][k]||0;if(on&&m)log[key]={k,m};else delete log[key];set("log",log)}
+function initLog(){if(log)return;log={};try{for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(!n.startsWith("done-"))continue;const o=get(n,{});for(const id in o){const k=id.slice(1),m=(C.plan[+id[0]]||{})[k];if(o[id]&&m)log[n.slice(5)+"|"+id]={k,m}}}}catch(e){}set("log",log)}
+function graph(){const t={};for(const [key,v] of Object.entries(log))if(range=="all"||key.startsWith(wk+"|"))t[v.k]=(t[v.k]||0)+(+v.m||0);
+ const keys=SUB.filter(k=>range=="week"?(t[k]||D.some((_,d)=>C.plan[d][k]>0)):t[k]),sum=keys.reduce((a,k)=>a+(t[k]||0),0),max=Math.max(1,...keys.map(k=>t[k]||0)),hrs=m=>Math.floor(m/60)+":"+String(Math.round(m%60)).padStart(2,"0");
+ const pick=(a,v,n,cur)=>`<button class="${cur==v?"on":""}" data-${a}="${v}">${n}</button>`;
+ let h=`<div class="btns">${pick("range","week","هذا الأسبوع",range)}${pick("range","all","الكل",range)}</div><div class="btns">${pick("kind","bar","📊 أعمدة",kind)}${pick("kind","pie","🥧 دائري",kind)}</div><div class="card">`;
+ if(kind=="bar")h+=`<div class="chart">`+keys.map(k=>`<div class="col" style="--c:${ICON[k][1]}" aria-label="${S[k]} ${hrs(t[k]||0)}"><b>${hrs(t[k]||0)}</b><i style="height:${(t[k]||0)/max*75}%"></i><span>${ICON[k][0]}</span></div>`).join("")+`</div>`;
+ else{let a=0;const seg=keys.filter(k=>t[k]).map(k=>{const b=a+t[k]/sum*100,x=`hsl(${ICON[k][1]} 85% 55%) ${a}% ${b}%`;a=b;return x});h+=`<div class="pie" style="background:${sum?"conic-gradient("+seg.join()+")":"var(--line)"}"><div><bdi dir="ltr">${hrs(sum)}</bdi></div></div>`}
+ h+=`</div><div class="card">`+keys.map(k=>`<div class="row" style="--c:${ICON[k][1]}"><span><i class="key"></i>${ICON[k][0]} ${S[k]}</span><span><b>${dur(t[k]||0)}</b> <span class="mut">${sum?Math.round((t[k]||0)/sum*100):0}%</span></span></div>`).join("")+`<div class="row"><b>المجموع</b><b>${dur(sum)}</b></div></div>`;
+ return h+`<div class="card"><b>➕ قريت خارج البرنامج</b><div class="btns"><select id="xs" aria-label="المادة">${SUB.map(k=>`<option value="${k}">${S[k]}</option>`).join("")}</select><input class="num" id="xm" type="number" min="1" value="30" aria-label="الدقائق"><button class="on" id="xadd">زيد الدقائق</button></div><div class="btns"><button id="xundo">تراجع عن آخر إضافة</button></div></div>`}
 const nameOf=id=>S[id.length==1?id:id.slice(1)];
 function streak(){let n=0;const d=new Date();for(let i=0;i<400;i++,d.setDate(d.getDate()-1)){const w=(d.getDay()+6)%7,m=new Date(d);m.setDate(m.getDate()-w);const dn=get("done-"+m.getFullYear()+"-"+(m.getMonth()+1)+"-"+m.getDate(),{}),p=plan(w);if(!p.length)continue;if(p.every(([k])=>dn[w+k]))n++;else if(i)break}return n}
 function hero(){const t=today(),p=plan(t),ok=p.filter(([k])=>done[t+k]).length,pc=p.length?Math.round(ok/p.length*100):0,now=new Date(),hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),next=SCHOOL[t].find(c=>c[0].slice(-5)>hm);
@@ -127,7 +150,7 @@ const num=(id,v,step,label)=>`<label class="row"><span>${label}</span><input cla
 function render(){
  $("days").innerHTML=D.map((n,i)=>`<button class="${i==day?"on":""}" data-d="${i}">${n}${i==today()?" •":""}</button>`).join("");
  $("days").style.display=["study","school","time","set"].includes(tab)?"flex":"none";
- $("nav").innerHTML=[["study","📚<br>المراجعة"],["timer","⏱️<br>المؤقت"],["grades","⭐<br>النقاط"],["school","🏫<br>المدرسة"],["time","⏳<br>وقتي"],["set","⚙️<br>الإعدادات"]].map(t=>`<button class="${t[0]==tab?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
+ $("nav").innerHTML=[["study","📚<br>المراجعة"],["timer","⏱️<br>المؤقت"],["grades","⭐<br>النقاط"],["school","🏫<br>المدرسة"],["graph","📊<br>المبيان"],["time","⏳<br>وقتي"],["set","⚙️<br>الإعدادات"]].map(t=>`<button class="${t[0]==tab?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
  let h="";
  if(tab=="study"){
   h=(day==today()?hero():"")+`<div class="card">`+(plan(day).map(([k,m])=>{const id=day+k;return `<div class="task ${done[id]?"done":""}" style="--c:${ICON[k][1]}"><input type="checkbox" data-c="${id}" ${done[id]?"checked":""} aria-label="${S[k]}"><span><b>${ICON[k][0]} ${S[k]}</b><div class="mut">${dur(m)}</div></span><button data-start="${id}" data-m="${m}">ابدأ</button></div>`}).join("")||"لا توجد مراجعة في هذا اليوم.")+`</div>`;
@@ -138,6 +161,8 @@ function render(){
   h=`<div class="btns"><button class="${C.sem==1?"on":""}" data-sem="1">الدورة 1</button><button class="${C.sem==2?"on":""}" data-sem="2">الدورة 2</button></div>
   <div class="card" style="text-align:center"><div class="mut">معدل الدورة</div><div class="big" id="tot"></div><div class="mut" id="year"></div></div>
   <p class="mut">اكتب النقاط وبينها فراغ (مثال: <bdi dir="ltr">14 15.5 12</bdi>)، وأدخل معامل كل مادة كما هو في مؤسستك.</p>`+SUB.map(k=>`<div class="card"><div class="row"><b>${S[k]}</b><span>المعدل: <b id="avg-${k}"></b></span></div><div class="row"><input style="flex:1" data-n="${k}" value="${G(k).n}" placeholder="النقاط" dir="ltr"><span class="mut">المعامل</span><input class="num" style="width:60px" type="number" min="0" data-co="${k}" value="${G(k).c}" aria-label="معامل ${S[k]}"></div></div>`).join("");
+ }else if(tab=="graph"){
+  h=graph();
  }else if(tab=="school"){
   h=SCHOOL[day].length?SCHOOL[day].map(c=>`<div class="card row"><div><b>${c[1]}</b><div class="mut">${c[2]}</div></div><span dir="ltr">${c[0]}</span></div>`).join(""):`<div class="card">لا توجد دراسة يوم الأحد.</div>`;
  }else if(tab=="time"){
@@ -167,7 +192,7 @@ function closeFull(){$("full").hidden=true;stopRing();ended=false;try{if(documen
 function start(id,min){if(!(min>0))return;stopRing();ended=false;brk=false;T={id,end:Date.now()+min*60000};set("timer",T);awake(true);openFull()}
 function tick(){
  if(week()!=wk){wk=week();done=get("done-"+wk,{});render()}
- if(T&&T.end&&T.end<=Date.now()){const fresh=Date.now()-T.end<60000,T_id=T.id;if(T.id=="o"){brk=true}if(T.id.length>1){done[T.id]=true;set("done-"+wk,done)}T=null;set("timer",null);awake(false);if(fresh){ended=true;$("full").hidden=false;ring();if(T_id!="b")party()}if(tab=="study"||tab=="time")return render()}
+ if(T&&T.end&&T.end<=Date.now()){const fresh=Date.now()-T.end<60000,T_id=T.id;if(T.id=="o"){brk=true}if(T.id.length>1){done[T.id]=true;set("done-"+wk,done);logIt(T.id,true)}T=null;set("timer",null);awake(false);if(fresh){ended=true;$("full").hidden=false;ring();if(T_id!="b")party()}if(["study","time","graph"].includes(tab))return render()}
  const s=T?Math.ceil((T.end?T.end-Date.now():T.left)/1000):0;
  const clock=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,"0")).join(":");
  const name=T?nameOf(T.id):"لا يوجد مؤقت",pt=T&&!T.end?"استئناف":"إيقاف مؤقت";
@@ -185,9 +210,12 @@ document.addEventListener("click",e=>{
  else if(x.preset){C.custom=+x.preset;save();render()}
  else if(b.id=="go")start("x",C.custom);
  else if(x.add&&T){const ms=x.add*60000;if(T.end)T.end=Math.max(Date.now()+1000,T.end+ms);else T.left=Math.max(1000,T.left+ms);set("timer",T);tick()}
+ else if(x.range){range=x.range;render()}else if(x.kind){kind=x.kind;render()}
+ else if(b.id=="xadd"){const k=$("xs").value,m=+$("xm").value;if(m>0&&m<=1440){log[wk+"|x"+Date.now()]={k,m};set("log",log);render()}}
+ else if(b.id=="xundo"){const last=Object.keys(log).filter(n=>n.split("|")[1][0]=="x").sort((a,b)=>a.split("|")[1].localeCompare(b.split("|")[1])).pop();if(last){delete log[last];set("log",log);render()}}
  else if(b.id=="pomo")start("o",25);else if(b.id=="fbreak")start("b",5);
- else if(b.id=="copy"){const v=JSON.stringify({cfg:C,done,wk});$("bk").value=v;$("bk").select();try{navigator.clipboard.writeText(v).then(()=>$("msg").textContent="تم النسخ",()=>$("msg").textContent="انسخ الرمز يدوياً")}catch(e){$("msg").textContent="انسخ الرمز يدوياً"}}
- else if(b.id=="restore"){try{const o=JSON.parse($("bk").value);if(!o.cfg)throw 0;C=clean(o.cfg);save();if(o.wk==wk){done=Object.assign({},o.done);set("done-"+wk,done)}paint();render();$("msg").textContent="تم الاسترجاع"}catch(e){$("msg").textContent="الرمز غير صحيح"}}
+ else if(b.id=="copy"){const v=JSON.stringify({cfg:C,done,wk,log});$("bk").value=v;$("bk").select();try{navigator.clipboard.writeText(v).then(()=>$("msg").textContent="تم النسخ",()=>$("msg").textContent="انسخ الرمز يدوياً")}catch(e){$("msg").textContent="انسخ الرمز يدوياً"}}
+ else if(b.id=="restore"){try{const o=JSON.parse($("bk").value);if(!o.cfg)throw 0;C=clean(o.cfg);save();if(o.wk==wk){done=Object.assign({},o.done);set("done-"+wk,done)}if(o.log){log={};for(const [n,v] of Object.entries(o.log))if(n.includes("|")&&v&&SUB.includes(v.k))log[n]={k:v.k,m:Math.max(0,+v.m||0)};set("log",log)}paint();render();$("msg").textContent="تم الاسترجاع"}catch(e){$("msg").textContent="الرمز غير صحيح"}}
  else if(b.id=="open")openFull();else if(b.id=="fclose")closeFull();
  else if((b.id=="pause"||b.id=="fpause")&&T){T=T.end?{id:T.id,left:T.end-Date.now()}:{id:T.id,end:Date.now()+T.left};set("timer",T);awake(!!T.end);tick()}
  else if(b.id=="reset"){T=null;set("timer",null);awake(false);tick()}
@@ -201,11 +229,11 @@ $("wheel").addEventListener("pointermove",e=>{if(e.buttons)pick(e)});
 document.addEventListener("input",e=>{const t=e.target,x=t.dataset,v=Math.max(0,+t.value||0);
  if(x.n||x.co){const k=x.n||x.co,g=G(k);if(x.n)g.n=t.value.replace(/[<>"&]/g,"");else g.c=v;C.grades[C.sem][k]=g;save();showAvg()}
  else if(x.k){if(x.k.startsWith("p:"))C.plan[day][x.k.slice(2)]=v;else C[x.k]=x.k=="custom"?v:v*60;save()}});
-document.addEventListener("change",e=>{if(e.target.dataset.exam!=null){C.exam=e.target.value;save()}const c=e.target.dataset.c;if(c){done[c]=e.target.checked;set("done-"+wk,done);render();if(done[c])party()}});
+document.addEventListener("change",e=>{if(e.target.dataset.exam!=null){C.exam=e.target.value;save()}const c=e.target.dataset.c;if(c){done[c]=e.target.checked;set("done-"+wk,done);logIt(c,done[c]);render();if(done[c])party()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(T&&T.end)awake(true);tick()}});
 const W=["FOCUS","DREAM BIG","BELIEVE","KEEP GOING","DISCIPLINE","YOU CAN","NEVER QUIT","SUCCESS","WORK HARD","STAY STRONG","LEARN","RISE","BE PROUD","HOPE"];
 W.forEach((w,i)=>{const e=document.createElement("span"),size=Math.min(17,92/(w.length*.68));e.textContent=w;e.style.cssText=`top:${1+i*7.1}%;left:${[4,30,10,42,2,36,16][i%7]}%;font-size:${size*(i%3?0.8:1)}vw;--c:calc(var(--h) + ${(i%5)*35});animation-delay:${-i*1.3}s`;$("words").appendChild(e)});
-paint();render();center();quote();setInterval(quote,20000);setInterval(tick,1000);snow();
+initLog();paint();render();center();quote();setInterval(quote,20000);setInterval(tick,1000);snow();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body></html>
