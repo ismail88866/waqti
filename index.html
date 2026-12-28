@@ -108,14 +108,27 @@ html.dark .task{background:hsl(var(--c) 35% 13%)}
 .legend{display:flex;gap:4px;align-items:center;justify-content:center;margin-top:8px}.legend .sq{width:16px}
 svg.line{width:100%;height:auto;direction:ltr}svg.line text{fill:var(--mut);font-size:11px}
 </style>
+<style>
+#bg{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;z-index:-1;pointer-events:none;animation:breathe 14s ease-in-out infinite alternate}
+#bg[hidden]{display:none}@keyframes breathe{from{opacity:.22}to{opacity:.9}}
+html.pic body{background:#000}html.pic body::before,html.pic body::after,html.mono body::before,html.mono body::after{display:none}
+html.pic #words{opacity:.25}html.pic .card{background:rgba(14,16,20,.55);box-shadow:none}html.pic .card.hero{background:rgba(40,42,48,.7)}
+html.pic .task{background:rgba(30,32,38,.55)}
+html.mono main,html.mono nav,html.mono #words,html.mono #trees,html.mono #full,html.mono #snow{filter:grayscale(1)}
+html.mono{--h:0;--bg:#050505;--card:#141414;--fg:#eee;--mut:#a5a5a5;--line:#333}
+html.mono button.on,html.mono nav button.on,html.mono [data-start],html.mono .card.hero{background:linear-gradient(135deg,#2a2a2a,#5c5c5c);color:#fff;box-shadow:none}
+html.mono h1{background:none;color:var(--ac);animation:none}
+html.mono #wheel{background:radial-gradient(circle,var(--card) 35%,#0000 36%),conic-gradient(#555,#888,#bbb,#eee,#bbb,#888,#555)}
+</style>
 </head>
 <body>
+<img id="bg" alt="" hidden>
 <div id="words" aria-hidden="true"></div>
 <canvas id="snow"></canvas>
 <div id="full" hidden><div id="fname"></div><div id="fclock"></div><div class="btns"><button data-add="-5">−5 د</button><button data-add="5">+5 د</button></div><button id="fpause">إيقاف مؤقت</button><button id="fbreak" class="on" hidden>ابدأ استراحة 5 د</button><button id="fclose"></button></div>
 <main>
 <div class="head"><button id="menu" aria-label="القائمة">☰</button><h1>منظم وقتي</h1><button id="dot" aria-label="تغيير اللون"></button></div>
-<div id="picker" class="card" hidden><div id="wheel"></div><div class="btns"><button id="black">⚫ أسود</button><button id="white">⚪ أبيض مزرق</button></div><div class="btns"><button id="snowbtn"></button><button id="treebtn"></button></div></div>
+<div id="picker" class="card" hidden><div id="wheel"></div><div class="btns"><button id="black">⚫ أسود</button><button id="white">⚪ أبيض مزرق</button></div><div class="btns"><button id="mono">🩶 أسود ورمادي</button></div><div class="btns"><button id="pickbg">🖼️ اختار خلفية</button><button id="nobg">إزالة الخلفية</button></div><input type="file" id="bgfile" accept="image/*" hidden><div class="btns"><button id="snowbtn"></button><button id="treebtn"></button></div></div>
 <div id="quote"></div>
 <div id="days" class="days"></div><div id="view"></div>
 </main>
@@ -213,6 +226,10 @@ function heat(){const data=byDay(),now=new Date(),y=now.getFullYear();
 function lineChart(){const data=byDay(),now=new Date(),n=range=="week"?7:30,start=new Date(now);start.setDate(now.getDate()-(n-1));
  const P=Array.from({length:n},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return{d,m:data[dkey(d)]||0,future:d>now}}),max=Math.max(60,...P.map(p=>p.m)),X=i=>34+i*(316/(n-1)),Y=m=>170-m/max*145,shown=P.filter(p=>!p.future),pts=shown.map((p,i)=>X(i).toFixed(1)+","+Y(p.m).toFixed(1)).join(" ");
  return `<b>📈 ${n==7?"آخر 7 أيام":"آخر 30 يوماً"}</b><svg class="line" viewBox="0 0 364 200" role="img" aria-label="ساعات المراجعة حسب اليوم">${[0,.5,1].map(f=>`<line x1="34" x2="350" y1="${Y(max*f)}" y2="${Y(max*f)}" stroke="var(--line)"/><text x="0" y="${Y(max*f)+4}">${+(max*f/60).toFixed(1)}h</text>`).join("")}<polygon points="34,170 ${pts} ${X(shown.length-1).toFixed(1)},170" fill="var(--ac)" opacity=".13"/><polyline points="${pts}" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${shown.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.m)}" r="${n>7?2.5:4.5}" fill="var(--ac)"/>`).join("")}${P.map((p,i)=>n==7||i%7==1?`<text x="${X(i)}" y="190" text-anchor="middle">${p.d.getDate()}/${p.d.getMonth()+1}</text>`:"").join("")}</svg>`}
+let bgUrl="";
+function db(mode,run){try{const o=indexedDB.open("waqti",1);o.onupgradeneeded=()=>o.result.createObjectStore("k");o.onsuccess=()=>{const t=o.result.transaction("k",mode);run(t.objectStore("k"))}}catch(e){}}
+const store=f=>db("readwrite",st=>f?st.put(f,"bg"):st.delete("bg"));
+function showBg(f){const i=document.getElementById("bg");if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl=f?URL.createObjectURL(f):"";if(f)i.src=bgUrl;i.toggleAttribute&&i.toggleAttribute("hidden",!f);document.documentElement.classList.toggle("pic",!!f)}
 const nameOf=id=>S[id.length==1?id:id.slice(1)];
 function streak(){let n=0;const d=new Date();for(let i=0;i<400;i++,d.setDate(d.getDate()-1)){const w=(d.getDay()+6)%7,m=new Date(d);m.setDate(m.getDate()-w);const dn=get("done-"+m.getFullYear()+"-"+(m.getMonth()+1)+"-"+m.getDate(),{}),p=plan(w);if(!p.length)continue;if(p.every(([k])=>dn[w+k]))n++;else if(i)break}return n}
 function hero(){const t=today(),p=plan(t),ok=p.filter(([k])=>done[t+k]).length,pc=p.length?Math.round(ok/p.length*100):0,now=new Date(),hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),next=[...C.school[t]].sort().find(c=>c[0].slice(-5)>hm);
@@ -254,7 +271,7 @@ function render(){
  $("view").innerHTML=h;showAvg();tick();
 }
 /* اللون والثلج والعبارات */
-function paint(){document.documentElement.style.setProperty("--h",C.hue);document.documentElement.classList.toggle("dark",!!C.dark);$("trees").toggleAttribute&&$("trees").toggleAttribute("hidden",!C.trees);$("treebtn").textContent=C.trees?"🌳 إخفاء الأشجار":"🌳 إظهار الأشجار";$("snowbtn").textContent=C.snow?"❄ إيقاف الثلج":"❄ تشغيل الثلج"}
+function paint(){document.documentElement.style.setProperty("--h",C.hue);document.documentElement.classList.toggle("dark",!!C.dark);document.documentElement.classList.toggle("mono",!!C.mono);if(C.mono)document.documentElement.style.setProperty("--ac",`hsl(0 0% ${C.gray||75}%)`);else document.documentElement.style.removeProperty("--ac");$("trees").toggleAttribute&&$("trees").toggleAttribute("hidden",!C.trees);$("treebtn").textContent=C.trees?"🌳 إخفاء الأشجار":"🌳 إظهار الأشجار";$("snowbtn").textContent=C.snow?"❄ إيقاف الثلج":"❄ تشغيل الثلج"}
 let qi=Math.floor(Math.random()*Q.length);
 function quote(){$("quote").style.opacity=0;setTimeout(()=>{$("quote").textContent=Q[qi++%Q.length];$("quote").style.opacity=.35},600)}
 function snow(){const c=$("snow"),x=c.getContext("2d");if(!x)return;let F=[];
@@ -286,7 +303,10 @@ document.addEventListener("click",e=>{
  if(b.id!="def")armed=false;
  if(x.d!=null){day=+x.d;render();center()}else if(b.id=="menu")drawer(true);
  else if(x.t){tab=x.t;drawer(false);render();scrollTo(0,0)}
- else if(b.id=="black"||b.id=="white"){C.dark=b.id=="black";if(!C.dark)C.hue=212;save();paint()}
+ else if(b.id=="black"||b.id=="white"){C.dark=b.id=="black";C.mono=false;if(!C.dark)C.hue=212;save();paint()}
+ else if(b.id=="mono"){C.mono=true;C.dark=true;save();paint()}
+ else if(b.id=="pickbg")$("bgfile").click();
+ else if(b.id=="nobg"){store(null);showBg(null)}
  else if(b.id=="treebtn"){C.trees=!C.trees;save();paint()}
  else if(b.id=="edit"){editing=!editing;render()}
  else if(x.amb){toggleAmb(x.amb);render()}
@@ -314,7 +334,7 @@ document.addEventListener("click",e=>{
  else if(b.id=="snowbtn"){C.snow=!C.snow;save();paint()}
  else if(b.id=="def"){if(armed){const g=C.grades,hue=C.hue,sn=C.snow;C=copy(DEF);Object.assign(C,{grades:g,hue,snow:sn});save();armed=false}else armed=true;render()}
 });
-function pick(e){const r=$("wheel").getBoundingClientRect(),a=Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI;C.hue=Math.round((a+450)%360);paint();save()}
+function pick(e){const r=$("wheel").getBoundingClientRect(),a=Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI;const deg=Math.round((a+450)%360);if(C.mono)C.gray=Math.round(45+45*(1-Math.abs(deg-180)/180));else C.hue=deg;paint();save()}
 $("wheel").addEventListener("pointerdown",e=>{$("wheel").setPointerCapture(e.pointerId);pick(e)});
 $("wheel").addEventListener("pointermove",e=>{if(e.buttons)pick(e)});
 document.addEventListener("input",e=>{const t=e.target,x=t.dataset,v=Math.max(0,+t.value||0);
@@ -322,13 +342,14 @@ document.addEventListener("input",e=>{const t=e.target,x=t.dataset,v=Math.max(0,
  else if(x.k){if(x.k.startsWith("p:"))C.plan[day][x.k.slice(2)]=v;else C[x.k]=x.k=="custom"?v:v*60;save()}});
 document.addEventListener("input",e=>{if(e.target.id=="vol"){C.vol=+e.target.value;save();$("player").volume=C.vol/100;Object.values(amb).forEach(a=>a.out.gain.value=C.vol/100)}});
 document.addEventListener("change",e=>{const el=e.target;
+ if(el.id=="bgfile"&&el.files.length){const f=el.files[0];store(f);showBg(f);C.dark=true;C.mono=true;save();paint();$("picker").hidden=true}
  if(el.id=="songs"&&el.files.length){songs.forEach(x=>URL.revokeObjectURL(x.url));songs=[...el.files].map(f=>({name:esc(f.name),url:URL.createObjectURL(f)}));playSong(0)}
  if(el.dataset.sc){const [i,f]=el.dataset.sc.split(",").map(Number),r=C.school[day][i];if(f<2){const p=r[0].split("–");if(el.value)p[f]=el.value;r[0]=p.join("–")}else r[f-1]=esc(el.value);save()}
  if(el.dataset.min){const k=el.dataset.min,id=day+k;C.plan[day][k]=Math.max(0,+el.value||0);save();if(done[id])logIt(id,true)}if(e.target.dataset.exam!=null){C.exam=e.target.value;save()}const c=e.target.dataset.c;if(c){done[c]=e.target.checked;set("done-"+wk,done);logIt(c,done[c]);render();if(done[c])party()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(T&&T.end)awake(true);tick()}});
 const W=["FOCUS","DREAM BIG","BELIEVE","KEEP GOING","DISCIPLINE","YOU CAN","NEVER QUIT","SUCCESS","WORK HARD","STAY STRONG","LEARN","RISE","BE PROUD","HOPE"];
 W.forEach((w,i)=>{const e=document.createElement("span"),size=Math.min(17,92/(w.length*.68));e.textContent=w;e.style.cssText=`top:${1+i*7.1}%;left:${[4,30,10,42,2,36,16][i%7]}%;font-size:${size*(i%3?0.8:1)}vw;--c:calc(var(--h) + ${(i%5)*35});animation-delay:${-i*1.3}s`;$("words").appendChild(e)});
-$("player").addEventListener("ended",()=>playSong(si+1));drawTrees();initLog();paint();render();center();quote();setInterval(quote,20000);setInterval(tick,1000);snow();
+$("player").addEventListener("ended",()=>playSong(si+1));drawTrees();db("readonly",st=>{const q=st.get("bg");q.onsuccess=()=>{if(q.result)showBg(q.result)}});initLog();paint();render();center();quote();setInterval(quote,20000);setInterval(tick,1000);snow();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body></html>
