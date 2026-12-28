@@ -76,18 +76,42 @@ nav button{font-size:.68rem}
 .key{width:14px;height:14px;border-radius:5px;display:inline-block;background:hsl(var(--c) 85% 55%);margin-inline-end:8px;vertical-align:-2px}
 select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px;min-width:0}
 </style>
+<style>
+main{padding-bottom:40px}
+#menu{font-size:1.4rem;line-height:1;width:46px;height:46px;padding:0}
+.head{display:flex;align-items:center;gap:10px}.head h1{flex:1}
+nav{top:0;bottom:0;right:0;left:auto;inset-inline:auto;right:0;width:min(270px,80vw);flex-direction:column;gap:6px;padding:18px 12px;z-index:12;border:0;border-radius:22px 0 0 22px;overflow-y:auto;transform:translateX(105%);visibility:hidden;transition:transform .3s,visibility .3s}
+nav.open{transform:none;visibility:visible}
+nav button{flex:none;text-align:right;font-size:1rem;padding:10px 14px;min-height:48px}
+#shade{position:fixed;inset:0;z-index:11;background:rgba(5,15,30,.45)}#shade[hidden]{display:none}
+#words span{opacity:.6}.hero bdi{white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--ac);padding:0}
+input[type=file]{width:100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.grid button{min-height:64px}
+.edit{display:grid;grid-template-columns:1fr 1fr;gap:6px}.edit input[type=text]{grid-column:span 1;width:100%}
+#trees{position:fixed;bottom:0;left:0;width:100%;height:150px;z-index:-1;pointer-events:none;opacity:.5}
+#trees[hidden]{display:none}#trees g{transform-box:fill-box;transform-origin:50% 100%;animation:swayt 4s ease-in-out infinite alternate}
+@keyframes swayt{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}
+html.dark{color-scheme:dark;--ac:hsl(var(--h) 80% 66%);--bg:#05070b;--card:#10141b;--fg:#eef3fa;--mut:#9aa8ba;--line:#283140}
+html.dark body{background:#000}html.dark body::before,html.dark body::after{opacity:.14}
+html.dark .card{background:rgba(16,20,27,.84);border-color:#252e3c}html.dark .card.hero{background:var(--g)}
+html.dark nav{background:#0b0e14}html.dark .hero .ring b,html.dark .pie div{background:#10141b;color:#fff}
+html.dark .task{background:hsl(var(--c) 35% 13%)}
+</style>
 </head>
 <body>
 <div id="words" aria-hidden="true"></div>
 <canvas id="snow"></canvas>
 <div id="full" hidden><div id="fname"></div><div id="fclock"></div><div class="btns"><button data-add="-5">−5 د</button><button data-add="5">+5 د</button></div><button id="fpause">إيقاف مؤقت</button><button id="fbreak" class="on" hidden>ابدأ استراحة 5 د</button><button id="fclose"></button></div>
 <main>
-<div class="row"><h1>منظم وقتي</h1><button id="dot" aria-label="تغيير اللون"></button></div>
-<div id="picker" class="card" hidden><div id="wheel"></div><div class="btns"><button id="snowbtn"></button></div></div>
+<div class="head"><button id="menu" aria-label="القائمة">☰</button><h1>منظم وقتي</h1><button id="dot" aria-label="تغيير اللون"></button></div>
+<div id="picker" class="card" hidden><div id="wheel"></div><div class="btns"><button id="black">⚫ أسود</button><button id="white">⚪ أبيض مزرق</button></div><div class="btns"><button id="snowbtn"></button><button id="treebtn"></button></div></div>
 <div id="quote"></div>
 <div id="days" class="days"></div><div id="view"></div>
 </main>
-<nav id="nav"></nav>
+<div id="shade" hidden></div><nav id="nav"></nav>
+<audio id="player"></audio>
+<svg id="trees" viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true" hidden></svg>
 <script>
 const D=["الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"];
 const S={m:"الرياضيات",p:"الفيزياء",v:"علوم الحياة والأرض",f:"الفرنسية",a:"العربية",e:"الإنجليزية",s:"الاجتماعيات",i:"الإسلاميات",h:"الفلسفة",x:"مؤقت حر",b:"استراحة",o:"بومودورو"};
@@ -101,7 +125,7 @@ const SCHOOL=[
 [["10:00–12:00","علوم الحياة والأرض","مختبر SVT-01"],["14:00–15:00","التاريخ والجغرافيا","القاعة 17"],["15:00–17:00","الفلسفة","القاعة 15"],["17:00–18:00","التربية الإسلامية","القاعة 09"]],
 [["08:00–10:00","الرياضيات","القاعة 19"],["10:00–12:00","الفرنسية","القاعة 03"]],[]];
 const HRS=[6,4,5,7,6,4,0];
-const DEF={hue:212,look:2,exam:"",snow:true,sleep:480,road:120,misc:90,phone:180,rest:45,custom:25,sem:1,grades:{},
+const DEF={hue:212,dark:false,trees:false,vol:60,school:SCHOOL,look:2,exam:"",snow:true,sleep:480,road:120,misc:90,phone:180,rest:45,custom:25,sem:1,grades:{},
 plan:[{i:105,a:45},{m:105,p:90},{s:120,p:90},{m:105},{f:120,a:45},{f:120,s:120},{m:240,p:90,f:120,i:105}]};
 const get=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))??v}catch(e){return v}};
 const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -115,7 +139,7 @@ const $=i=>document.getElementById(i);
 const dur=m=>{const n=Math.abs(m),h=Math.floor(n/60),r=Math.round(n%60);return (m<0?"-":"")+((h?h+" س":"")+(h&&r?" و":"")+(r?r+" د":"")||"0")};
 const plan=d=>SUB.filter(k=>C.plan[d][k]>0).map(k=>[k,C.plan[d][k]]);
 const study=d=>plan(d).reduce((a,x)=>a+x[1],0);
-function budget(d){const b=[["النوم",C.sleep],["المدرسة",HRS[d]*60],["الطريق",d<6?C.road:0],["أشغال متنوعة",C.misc],["الهاتف",C.phone],["الراحة",C.rest],["المراجعة",study(d)]];return{b,free:1440-b.reduce((a,x)=>a+x[1],0)}}
+function budget(d){const b=[["النوم",C.sleep],["المدرسة",school(d)],["الطريق",d<6?C.road:0],["أشغال متنوعة",C.misc],["الهاتف",C.phone],["الراحة",C.rest],["المراجعة",study(d)]];return{b,free:1440-b.reduce((a,x)=>a+x[1],0)}}
 /* النقاط */
 const G=k=>{const s=C.grades[C.sem]||(C.grades[C.sem]={});return s[k]||{c:1,n:""}};
 const notes=t=>t.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,٫]/g,".").split(/[^0-9.]+/).filter(Boolean).map(Number).filter(n=>n>=0&&n<=20);
@@ -138,22 +162,50 @@ function graph(){const t={};for(const [key,v] of Object.entries(log))if(range=="
  else{let a=0;const seg=keys.filter(k=>t[k]).map(k=>{const b=a+t[k]/sum*100,x=`hsl(${ICON[k][1]} 85% 55%) ${a}% ${b}%`;a=b;return x});h+=`<div class="pie" style="background:${sum?"conic-gradient("+seg.join()+")":"var(--line)"}"><div><bdi dir="ltr">${hrs(sum)}</bdi></div></div>`}
  h+=`</div><div class="card">`+keys.map(k=>`<div class="row" style="--c:${ICON[k][1]}"><span><i class="key"></i>${ICON[k][0]} ${S[k]}</span><span><b>${dur(t[k]||0)}</b> <span class="mut">${sum?Math.round((t[k]||0)/sum*100):0}%</span></span></div>`).join("")+`<div class="row"><b>المجموع</b><b>${dur(sum)}</b></div></div>`;
  return h+`<div class="card"><b>➕ قريت خارج البرنامج</b><div class="btns"><select id="xs" aria-label="المادة">${SUB.map(k=>`<option value="${k}">${S[k]}</option>`).join("")}</select><input class="num" id="xm" type="number" min="1" value="30" aria-label="الدقائق"><button class="on" id="xadd">زيد الدقائق</button></div><div class="btns"><button id="xundo">تراجع عن آخر إضافة</button></div></div>`}
+let editing=false,songs=[],si=0;const amb={};
+const esc=t=>String(t??"").replace(/[<>"&`]/g,"");
+const school=d=>C.school[d].reduce((a,c)=>{const [f,t]=c[0].split("–").map(x=>{const [h,m]=x.split(":");return +h*60+ +m});return a+Math.max(0,t-f||0)},0);
+function drawer(o){$("nav").classList.toggle("open",o);$("shade").hidden=!o}
+/* الأصوات: مولّدة داخل الجهاز */
+function noise(brown){const len=ac.sampleRate*4,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);let l=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;if(brown){l=(l+.02*w)/1.02;d[i]=l*3.5}else d[i]=w}const src=ac.createBufferSource();src.buffer=buf;src.loop=true;src.start();return src}
+function chain(...n){for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1])}
+function filt(type,f){const x=ac.createBiquadFilter();x.type=type;x.frequency.value=f;return x}
+function gain(v){const g=ac.createGain();g.gain.value=v;return g}
+function lfo(rate,depth,param){const o=ac.createOscillator(),g=gain(depth);o.frequency.value=rate;chain(o,g);g.connect(param);o.start();return o}
+function tone(out,type,f,t,dur,vol,attack,vib){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur);if(vib)lfo(5.5,f*.008,o.frequency).stop(t+dur);chain(o,g,out);o.start(t);o.stop(t+dur)}
+const NOTES=[261.63,293.66,329.63,392,440,523.25,587.33,659.25],any=a=>a[Math.floor(Math.random()*a.length)];
+const AMB={rain:["🌧️ المطر",o=>{const n=noise();chain(n,filt("highpass",500),filt("lowpass",5000),gain(.22),o);return[n]},[60,o=>tone(o,"sine",1500+Math.random()*2500,ac.currentTime,.05,.04,.002)]],
+trees:["🌳 تمايل الأشجار",o=>{const n=noise(),f=filt("bandpass",900),g=gain(.3);f.Q.value=.6;chain(n,f,g,o);return[n,lfo(.13,450,f.frequency),lfo(.21,.18,g.gain)]}],
+piano:["🎹 بيانو",null,[900,o=>{const f=any(NOTES),t=ac.currentTime;tone(o,"triangle",f,t,2.6,.2,.01);tone(o,"sine",f*2,t,1.4,.06,.01);if(Math.random()<.3)tone(o,"triangle",f/2,t,3,.12,.01)}]],
+violin:["🎻 كمان",null,[2800,o=>{const v=gain(1),f=filt("lowpass",2200);chain(v,f,o);tone(v,"sawtooth",any(NOTES),ac.currentTime,3.2,.11,.7,true)}]],
+ocean:["🌊 أمواج البحر",o=>{const n=noise(true),g=gain(.35);chain(n,filt("lowpass",900),g,o);return[n,lfo(.11,.3,g.gain)]}],
+fire:["🔥 نار المدفأة",o=>{const n=noise(true);chain(n,filt("lowpass",300),gain(.4),o);return[n]},[110,o=>{if(Math.random()<.5)tone(o,"square",200+Math.random()*1800,ac.currentTime,.02,.08,.001)}]],
+birds:["🐦 العصافير",null,[1300,o=>{const t=ac.currentTime,f=2200+Math.random()*1800;for(let i=0;i<3;i++)tone(o,"sine",f+i*200,t+i*.13,.11,.08,.02)}]],
+night:["🌙 ليل هادئ",o=>{const n=noise(true);chain(n,filt("lowpass",200),gain(.25),o);return[n]},[700,o=>{const t=ac.currentTime;for(let i=0;i<4;i++)tone(o,"sine",4300,t+i*.07,.05,.025,.005)}]]};
+function toggleAmb(k){audio();if(!ac)return;if(amb[k]){amb[k].stop();delete amb[k];return}const out=gain(C.vol/100);out.connect(ac.destination);const[,bed,loop]=AMB[k],nodes=bed?bed(out):[];let id;if(loop){loop[1](out);id=setInterval(()=>loop[1](out),loop[0])}amb[k]={out,stop(){clearInterval(id);nodes.forEach(n=>n.stop());out.disconnect()}}}
+function playSong(i){if(!songs.length)return;si=(i+songs.length)%songs.length;const p=$("player");p.src=songs[si].url;p.volume=C.vol/100;p.play().then(()=>{if(tab=="music")render()},()=>{})}
+function music(){const on=songs.length&&!$("player").paused;
+ return `<div class="card"><b>🎶 أغانيك</b><p class="mut">${songs.length?songs[si].name:"اختر ملفات صوتية من هاتفك."}</p><input type="file" id="songs" accept="audio/*" multiple aria-label="اختر الأغاني"><div class="btns"><button id="prev">⏮️</button><button class="on" id="play">${on?"⏸️ إيقاف":"▶️ تشغيل"}</button><button id="next">⏭️</button></div>${songs.map((x,i)=>`<div class="btns"><button class="${i==si?"on":""}" data-song="${i}">${x.name}</button></div>`).join("")}</div>
+ <h2>أصوات الأجواء</h2><p class="mut">يمكنك تشغيل أكثر من صوت معاً.</p><div class="grid">${Object.entries(AMB).map(([k,v])=>`<button class="${amb[k]?"on":""}" data-amb="${k}">${v[0]}</button>`).join("")}</div>
+ <div class="card"><label>🔊 مستوى الصوت<input type="range" id="vol" min="0" max="100" value="${C.vol}"></label></div>`}
+function drawTrees(){$("trees").innerHTML=Array.from({length:11},(_,i)=>{const x=i*40+(i%3)*6,h=60+(i*37)%70;return `<g style="animation-delay:${-i*.7}s"><rect x="${x-3}" y="${150-h/2}" width="6" height="${h/2}" fill="#6b4f35"/><path d="M${x} ${150-h} L${x+22} ${150-h/2.6} L${x-22} ${150-h/2.6} Z M${x} ${150-h-18} L${x+16} ${150-h+22} L${x-16} ${150-h+22} Z" fill="hsl(${140+i*5} 45% ${32+i%4*5}%)"/></g>`}).join("")}
 const nameOf=id=>S[id.length==1?id:id.slice(1)];
 function streak(){let n=0;const d=new Date();for(let i=0;i<400;i++,d.setDate(d.getDate()-1)){const w=(d.getDay()+6)%7,m=new Date(d);m.setDate(m.getDate()-w);const dn=get("done-"+m.getFullYear()+"-"+(m.getMonth()+1)+"-"+m.getDate(),{}),p=plan(w);if(!p.length)continue;if(p.every(([k])=>dn[w+k]))n++;else if(i)break}return n}
-function hero(){const t=today(),p=plan(t),ok=p.filter(([k])=>done[t+k]).length,pc=p.length?Math.round(ok/p.length*100):0,now=new Date(),hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),next=SCHOOL[t].find(c=>c[0].slice(-5)>hm);
+function hero(){const t=today(),p=plan(t),ok=p.filter(([k])=>done[t+k]).length,pc=p.length?Math.round(ok/p.length*100):0,now=new Date(),hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),next=[...C.school[t]].sort().find(c=>c[0].slice(-5)>hm);
  let ex="";if(C.exam){const n=Math.ceil((new Date(C.exam+"T00:00")-now)/864e5);if(n>=0)ex=`<div>📅 باقي للامتحان: <b>${n}</b> يوم</div>`}
  return `<div class="card hero"><div class="ring" style="--p:${pc}"><b>${pc}%</b></div><div><b>${now.getHours()<12?"صباح الخير":"مساء الخير"}</b><div>🔥 أيام متتالية: <b>${streak()}</b></div>${ex}<div class="mut">${next?"الحصة المقبلة: "+next[1]+' <bdi dir="ltr">'+next[0]+"</bdi>":"لا توجد حصص أخرى اليوم"}</div></div></div>`}
-function clean(o){const n=v=>Math.max(0,+v||0),c=Object.assign(copy(DEF),o);["hue","sleep","road","misc","phone","rest","custom"].forEach(k=>c[k]=n(c[k]));c.sem=c.sem==2?2:1;c.exam=/^\d{4}-\d\d-\d\d$/.test(c.exam)?c.exam:"";
+function clean(o){const n=v=>Math.max(0,+v||0),c=Object.assign(copy(DEF),o);c.dark=!!c.dark;c.trees=!!c.trees;c.vol=n(c.vol);
+ c.school=DEF.school.map((def,d)=>Array.isArray(c.school&&c.school[d])?c.school[d].map(r=>[/^\d\d:\d\d–\d\d:\d\d$/.test(r[0])?r[0]:"12:00–13:00",esc(r[1]),esc(r[2])]):copy(def));["hue","sleep","road","misc","phone","rest","custom"].forEach(k=>c[k]=n(c[k]));c.sem=c.sem==2?2:1;c.exam=/^\d{4}-\d\d-\d\d$/.test(c.exam)?c.exam:"";
  c.plan=DEF.plan.map((_,d)=>Object.fromEntries(SUB.map(k=>[k,n((c.plan[d]||{})[k])])));const g={};for(const s of [1,2]){g[s]={};for(const k of SUB){const x=(c.grades[s]||{})[k];if(x)g[s][k]={c:n(x.c),n:String(x.n).replace(/[<>"&]/g,"")}}}c.grades=g;return c}
 /* الواجهة */
 const num=(id,v,step,label)=>`<label class="row"><span>${label}</span><input class="num" type="number" inputmode="decimal" min="0" step="${step}" data-k="${id}" value="${v}"></label>`;
 function render(){
  $("days").innerHTML=D.map((n,i)=>`<button class="${i==day?"on":""}" data-d="${i}">${n}${i==today()?" •":""}</button>`).join("");
  $("days").style.display=["study","school","time","set"].includes(tab)?"flex":"none";
- $("nav").innerHTML=[["study","📚<br>المراجعة"],["timer","⏱️<br>المؤقت"],["grades","⭐<br>النقاط"],["school","🏫<br>المدرسة"],["graph","📊<br>المبيان"],["time","⏳<br>وقتي"],["set","⚙️<br>الإعدادات"]].map(t=>`<button class="${t[0]==tab?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
+ $("nav").innerHTML=[["study","📚 المراجعة"],["school","🏫 المدرسة"],["timer","⏱️ المؤقت"],["music","🎵 الأغاني والأجواء"],["graph","📊 المبيان"],["grades","⭐ النقاط"],["time","⏳ وقتي"],["set","⚙️ الإعدادات"]].map(t=>`<button class="${t[0]==tab?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
  let h="";
  if(tab=="study"){
-  h=(day==today()?hero():"")+`<div class="card">`+(plan(day).map(([k,m])=>{const id=day+k;return `<div class="task ${done[id]?"done":""}" style="--c:${ICON[k][1]}"><input type="checkbox" data-c="${id}" ${done[id]?"checked":""} aria-label="${S[k]}"><span><b>${ICON[k][0]} ${S[k]}</b><div class="mut">${dur(m)}</div></span><button data-start="${id}" data-m="${m}">ابدأ</button></div>`}).join("")||"لا توجد مراجعة في هذا اليوم.")+`</div>`;
+  h=(day==today()?hero():"")+`<div class="card">`+(plan(day).map(([k,m])=>{const id=day+k;return `<div class="task ${done[id]?"done":""}" style="--c:${ICON[k][1]}"><input type="checkbox" data-c="${id}" ${done[id]?"checked":""} aria-label="${S[k]}"><span><b>${ICON[k][0]} ${S[k]}</b><div class="mut">${dur(m)}</div></span>${editing?`<input class="num" type="number" min="0" step="5" data-min="${k}" value="${m}" aria-label="دقائق ${S[k]}">`:`<button data-start="${id}" data-m="${m}">ابدأ</button>`}</div>`}).join("")||"لا توجد مراجعة في هذا اليوم.")+`</div><div class="btns"><button id="edit">${editing?"✅ تم":"✎ تعديل الأوقات (بالدقائق)"}</button></div>`;
  }else if(tab=="timer"){
   h=`<div class="card"><div class="mut" id="tname"></div><div class="big" id="timer"></div><div class="btns"><button data-add="-5">−5 د</button><button data-add="-1">−1 د</button><button data-add="1">+1 د</button><button data-add="5">+5 د</button></div><div class="btns"><button id="pause">إيقاف مؤقت</button><button id="open">ملء الشاشة</button><button id="reset">إلغاء</button></div></div>
   <div class="card">${num("custom",C.custom,1,"المدة بالدقائق")}<div class="btns">${[15,25,45,60,90,120].map(m=>`<button data-preset="${m}">${m} د</button>`).join("")}</div><div class="btns"><button class="on" id="go">ابدأ المؤقت</button><button id="pomo">🍅 بومودورو 25/5</button></div></div>`;
@@ -164,7 +216,11 @@ function render(){
  }else if(tab=="graph"){
   h=graph();
  }else if(tab=="school"){
-  h=SCHOOL[day].length?SCHOOL[day].map(c=>`<div class="card row"><div><b>${c[1]}</b><div class="mut">${c[2]}</div></div><span dir="ltr">${c[0]}</span></div>`).join(""):`<div class="card">لا توجد دراسة يوم الأحد.</div>`;
+  const L=C.school[day];
+  h=editing?L.map((c,i)=>{const [f,t]=c[0].split("–");return `<div class="card edit"><input type="time" data-sc="${i},0" value="${f}" aria-label="من"><input type="time" data-sc="${i},1" value="${t}" aria-label="إلى"><input type="text" data-sc="${i},2" value="${c[1]}" aria-label="المادة"><input type="text" data-sc="${i},3" value="${c[2]}" aria-label="القاعة"><button data-del="${i}">🗑️ حذف</button></div>`}).join("")+`<div class="btns"><button id="addclass">➕ زيد حصة</button><button class="on" id="edit">✅ تم</button></div>`
+  :(L.length?L.map(c=>`<div class="card row"><div><b>${c[1]}</b><div class="mut">${c[2]}</div></div><span dir="ltr">${c[0]}</span></div>`).join(""):`<div class="card">لا توجد دراسة في هذا اليوم.</div>`)+`<div class="btns"><button id="edit">✎ تعديل استعمال الزمن</button></div>`;
+ }else if(tab=="music"){
+  h=music();
  }else if(tab=="time"){
   const {b,free}=budget(day);let tot=0,got=0;D.forEach((_,d)=>plan(d).forEach(([k,m])=>{tot+=m;if(done[d+k])got+=m}));
   h=`<div class="card">`+b.filter(x=>x[1]).concat([["الفراغ",free]]).map(x=>`<div class="row"><span>${x[0]}</span><b>${dur(x[1])}</b></div><div class="bar"><i style="width:${Math.max(0,x[1]/14.4)}%"></i></div>`).join("")+`</div>`+(free<0?`<div class="card"><b>تنبيه: برنامج هذا اليوم يتجاوز 24 ساعة.</b></div>`:"")+`<div class="card"><b>إنجاز الأسبوع: ${dur(got)} من ${dur(tot)}</b><div class="bar"><i style="width:${tot?got/tot*100:0}%"></i></div></div>`;
@@ -174,7 +230,7 @@ function render(){
  $("view").innerHTML=h;showAvg();tick();
 }
 /* اللون والثلج والعبارات */
-function paint(){document.documentElement.style.setProperty("--h",C.hue);$("snowbtn").textContent=C.snow?"❄ إيقاف الثلج":"❄ تشغيل الثلج"}
+function paint(){document.documentElement.style.setProperty("--h",C.hue);document.documentElement.classList.toggle("dark",!!C.dark);$("trees").toggleAttribute&&$("trees").toggleAttribute("hidden",!C.trees);$("treebtn").textContent=C.trees?"🌳 إخفاء الأشجار":"🌳 إظهار الأشجار";$("snowbtn").textContent=C.snow?"❄ إيقاف الثلج":"❄ تشغيل الثلج"}
 let qi=Math.floor(Math.random()*Q.length);
 function quote(){$("quote").style.opacity=0;setTimeout(()=>{$("quote").textContent=Q[qi++%Q.length];$("quote").style.opacity=.35},600)}
 function snow(){const c=$("snow"),x=c.getContext("2d");if(!x)return;let F=[];
@@ -202,9 +258,18 @@ function tick(){
  if($("timer")){$("timer").textContent=clock;$("tname").textContent=name;$("pause").textContent=pt}
 }
 document.addEventListener("click",e=>{
- if(e.target.id=="wheel")return;const b=e.target.closest("button");if(!b)return;const x=b.dataset;audio();
+ if(e.target.id=="wheel")return;if(e.target.id=="shade")return drawer(false);const b=e.target.closest("button");if(!b)return;const x=b.dataset;audio();
  if(b.id!="def")armed=false;
- if(x.d!=null){day=+x.d;render();center()}else if(x.t){tab=x.t;render();scrollTo(0,0)}
+ if(x.d!=null){day=+x.d;render();center()}else if(b.id=="menu")drawer(true);
+ else if(x.t){tab=x.t;drawer(false);render();scrollTo(0,0)}
+ else if(b.id=="black"||b.id=="white"){C.dark=b.id=="black";if(!C.dark)C.hue=212;save();paint()}
+ else if(b.id=="treebtn"){C.trees=!C.trees;save();paint()}
+ else if(b.id=="edit"){editing=!editing;render()}
+ else if(x.amb){toggleAmb(x.amb);render()}
+ else if(b.id=="play"){const p=$("player");if(!songs.length){$("songs").click()}else if(p.paused)p.play().then(render);else{p.pause();render()}}
+ else if(b.id=="next"){playSong(si+1)}else if(b.id=="prev"){playSong(si-1)}else if(x.song)playSong(+x.song);
+ else if(x.del!=null){C.school[day].splice(+x.del,1);save();render()}
+ else if(b.id=="addclass"){C.school[day].push(["12:00–13:00","حصة جديدة",""]);save();render()}
  else if(x.sem){C.sem=+x.sem;save();render()}
  else if(x.start)start(x.start,+x.m);
  else if(x.preset){C.custom=+x.preset;save();render()}
@@ -229,11 +294,15 @@ $("wheel").addEventListener("pointermove",e=>{if(e.buttons)pick(e)});
 document.addEventListener("input",e=>{const t=e.target,x=t.dataset,v=Math.max(0,+t.value||0);
  if(x.n||x.co){const k=x.n||x.co,g=G(k);if(x.n)g.n=t.value.replace(/[<>"&]/g,"");else g.c=v;C.grades[C.sem][k]=g;save();showAvg()}
  else if(x.k){if(x.k.startsWith("p:"))C.plan[day][x.k.slice(2)]=v;else C[x.k]=x.k=="custom"?v:v*60;save()}});
-document.addEventListener("change",e=>{if(e.target.dataset.exam!=null){C.exam=e.target.value;save()}const c=e.target.dataset.c;if(c){done[c]=e.target.checked;set("done-"+wk,done);logIt(c,done[c]);render();if(done[c])party()}});
+document.addEventListener("input",e=>{if(e.target.id=="vol"){C.vol=+e.target.value;save();$("player").volume=C.vol/100;Object.values(amb).forEach(a=>a.out.gain.value=C.vol/100)}});
+document.addEventListener("change",e=>{const el=e.target;
+ if(el.id=="songs"&&el.files.length){songs.forEach(x=>URL.revokeObjectURL(x.url));songs=[...el.files].map(f=>({name:esc(f.name),url:URL.createObjectURL(f)}));playSong(0)}
+ if(el.dataset.sc){const [i,f]=el.dataset.sc.split(",").map(Number),r=C.school[day][i];if(f<2){const p=r[0].split("–");if(el.value)p[f]=el.value;r[0]=p.join("–")}else r[f-1]=esc(el.value);save()}
+ if(el.dataset.min){const k=el.dataset.min,id=day+k;C.plan[day][k]=Math.max(0,+el.value||0);save();if(done[id])logIt(id,true)}if(e.target.dataset.exam!=null){C.exam=e.target.value;save()}const c=e.target.dataset.c;if(c){done[c]=e.target.checked;set("done-"+wk,done);logIt(c,done[c]);render();if(done[c])party()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(T&&T.end)awake(true);tick()}});
 const W=["FOCUS","DREAM BIG","BELIEVE","KEEP GOING","DISCIPLINE","YOU CAN","NEVER QUIT","SUCCESS","WORK HARD","STAY STRONG","LEARN","RISE","BE PROUD","HOPE"];
 W.forEach((w,i)=>{const e=document.createElement("span"),size=Math.min(17,92/(w.length*.68));e.textContent=w;e.style.cssText=`top:${1+i*7.1}%;left:${[4,30,10,42,2,36,16][i%7]}%;font-size:${size*(i%3?0.8:1)}vw;--c:calc(var(--h) + ${(i%5)*35});animation-delay:${-i*1.3}s`;$("words").appendChild(e)});
-initLog();paint();render();center();quote();setInterval(quote,20000);setInterval(tick,1000);snow();
+$("player").addEventListener("ended",()=>playSong(si+1));drawTrees();initLog();paint();render();center();quote();setInterval(quote,20000);setInterval(tick,1000);snow();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body></html>
