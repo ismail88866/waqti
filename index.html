@@ -120,6 +120,20 @@ html.mono button.on,html.mono nav button.on,html.mono [data-start],html.mono .ca
 html.mono h1{background:none;color:var(--ac);animation:none}
 html.mono #wheel{background:radial-gradient(circle,var(--card) 35%,#0000 36%),conic-gradient(#555,#888,#bbb,#eee,#bbb,#888,#555)}
 </style>
+<style>
+html.pic:not(.mono){--ac:hsl(var(--h) 24% 68%);--on:#0b0b0d;--g:linear-gradient(135deg,hsl(var(--h) 20% 24%),hsl(var(--h) 24% 42%));--card:#121317;--line:#34363d;--bg:#08090b;--fg:#eceef2;--mut:#a4a8b1}
+html.pic:not(.mono) h1{background:none;color:var(--ac);animation:none}
+html.pic:not(.mono) button.on,html.pic:not(.mono) nav button.on,html.pic:not(.mono) [data-start]{color:#fff;box-shadow:none}
+html.pic:not(.mono) #words,html.pic:not(.mono) .task{filter:saturate(.3)}
+html.pic #wheel{filter:saturate(.3) brightness(.85)}html.pic #dot{filter:saturate(.3)}
+html.pic .confetti{filter:saturate(.3)}
+.slot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.slot.live{font-weight:800}.slot button{min-height:36px;padding:4px 10px}
+</style>
+<style>
+html.pic:not(.mono) main,html.pic:not(.mono) nav,html.pic:not(.mono) #words,html.pic:not(.mono) #trees,html.pic:not(.mono) #full{filter:saturate(.28) brightness(.95)}
+#live:empty{display:none}.cd{font-size:2rem;font-weight:800;text-align:center;direction:ltr;font-variant-numeric:tabular-nums}
+</style>
 </head>
 <body>
 <img id="bg" alt="" hidden>
@@ -137,8 +151,8 @@ html.mono #wheel{background:radial-gradient(circle,var(--card) 35%,#0000 36%),co
 <svg id="trees" viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true" hidden></svg>
 <script>
 const D=["الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"];
-const S={m:"الرياضيات",p:"الفيزياء",v:"علوم الحياة والأرض",f:"الفرنسية",a:"العربية",e:"الإنجليزية",s:"الاجتماعيات",i:"الإسلاميات",h:"الفلسفة",x:"مؤقت حر",b:"استراحة",o:"بومودورو"};
-const SUB=Object.keys(S).filter(k=>!["x","b","o"].includes(k));
+const S={m:"الرياضيات",p:"الفيزياء",v:"علوم الحياة والأرض",f:"الفرنسية",a:"العربية",e:"الإنجليزية",s:"الاجتماعيات",i:"الإسلاميات",h:"الفلسفة",x:"مؤقت حر",b:"استراحة",o:"بومودورو",c:"حصة المدرسة"};
+const SUB=Object.keys(S).filter(k=>!["x","b","o","c"].includes(k));
 const Q=["Small steps, every single day.","Your future is built tonight.","Focus now, shine later.","Progress beats perfection.","One more page. You can do it.","Discipline is a gift to yourself.","Start before you feel ready.","Hard work quietly adds up.","Stay curious, stay consistent.","Rest well, then rise again."];
 const SCHOOL=[
 [["08:00–09:00","الإنجليزية","القاعة 06"],["09:00–11:00","الفيزياء والكيمياء","مختبر PC-02"],["11:00–12:00","الرياضيات","القاعة 15"],["16:00–18:00","الفرنسية","القاعة 12"]],
@@ -148,7 +162,7 @@ const SCHOOL=[
 [["10:00–12:00","علوم الحياة والأرض","مختبر SVT-01"],["14:00–15:00","التاريخ والجغرافيا","القاعة 17"],["15:00–17:00","الفلسفة","القاعة 15"],["17:00–18:00","التربية الإسلامية","القاعة 09"]],
 [["08:00–10:00","الرياضيات","القاعة 19"],["10:00–12:00","الفرنسية","القاعة 03"]],[]];
 const HRS=[6,4,5,7,6,4,0];
-const DEF={hue:212,dark:false,trees:false,vol:60,school:SCHOOL,look:2,exam:"",snow:true,sleep:480,road:120,misc:90,phone:180,rest:45,custom:25,sem:1,grades:{},
+const DEF={hue:212,cbell:false,dark:false,trees:false,vol:60,school:SCHOOL,look:2,exam:"",snow:true,sleep:480,road:120,misc:90,phone:180,rest:45,custom:25,sem:1,grades:{},
 plan:[{i:105,a:45},{m:105,p:90},{s:120,p:90},{m:105},{f:120,a:45},{f:120,s:120},{m:240,p:90,f:120,i:105}]};
 const get=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))??v}catch(e){return v}};
 const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -229,10 +243,21 @@ function lineChart(){const data=byDay(),now=new Date(),n=range=="week"?7:30,star
 let bgUrl="";
 function db(mode,run){try{const o=indexedDB.open("waqti",1);o.onupgradeneeded=()=>o.result.createObjectStore("k");o.onsuccess=()=>{const t=o.result.transaction("k",mode);run(t.objectStore("k"))}}catch(e){}}
 const store=f=>db("readwrite",st=>f?st.put(f,"bg"):st.delete("bg"));
-function showBg(f){const i=document.getElementById("bg");if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl=f?URL.createObjectURL(f):"";if(f)i.src=bgUrl;i.toggleAttribute&&i.toggleAttribute("hidden",!f);document.documentElement.classList.toggle("pic",!!f)}
+function match(img){try{const c=document.createElement("canvas");c.width=c.height=40;const x=c.getContext("2d");x.drawImage(img,0,0,40,40);const d=x.getImageData(0,0,40,40).data;let sx=0,sy=0,sat=0;for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],ch=Math.max(r,g,b)-Math.min(r,g,b);if(ch){const h=Math.atan2(Math.sqrt(3)*(g-b),2*r-g-b);sx+=Math.cos(h)*ch;sy+=Math.sin(h)*ch}sat+=ch}
+ C.mono=sat/1600<18;if(!C.mono)C.hue=Math.round((Math.atan2(sy,sx)*180/Math.PI+360)%360);C.dark=true;C.matched=1;save();paint();render()}catch(e){}}
+function showBg(f){const i=document.getElementById("bg");if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl=f?URL.createObjectURL(f):"";if(f){i.onload=()=>{if(!C.matched)match(i)};i.src=bgUrl}i.toggleAttribute&&i.toggleAttribute("hidden",!f);document.documentElement.classList.toggle("pic",!!f)}
+const mins=t=>{const [h,m]=t.split(":");return +h*60+ +m},clk=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+function slots(r){const [a,b]=r.split("–").map(mins),o=[];for(let x=a;x<b;x+=60)o.push([x,Math.min(x+60,b)]);return o}
+const nowSec=()=>{const n=new Date();return n.getHours()*3600+n.getMinutes()*60+n.getSeconds()};
+let lastSec=nowSec();
+function school_tick(){const s=nowSec(),t=today();
+ if(C.cbell&&s>lastSec&&s-lastSec<90&&C.school[t].some(c=>slots(c[0]).some(([,b])=>b*60>lastSec&&b*60<=s)))ding();lastSec=s;
+ if(tab!="school"||!document.querySelectorAll)return;
+ document.querySelectorAll("[data-live]").forEach(e=>{const [a,b]=e.dataset.live.split(",").map(x=>x*60),o=e.querySelector("span"),f=n=>(n>=3600?Math.floor(n/3600)+":":"")+String(Math.floor(n/60)%60).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+  const on=day==t&&s>=a&&s<b;e.classList.toggle("live",on);o.textContent=day!=t?"":on?"⏳ باقي "+f(b-s):s<a?"تبدأ بعد "+f(a-s):"✅ انتهت"})}
 const nameOf=id=>S[id.length==1?id:id.slice(1)];
 function streak(){let n=0;const d=new Date();for(let i=0;i<400;i++,d.setDate(d.getDate()-1)){const w=(d.getDay()+6)%7,m=new Date(d);m.setDate(m.getDate()-w);const dn=get("done-"+m.getFullYear()+"-"+(m.getMonth()+1)+"-"+m.getDate(),{}),p=plan(w);if(!p.length)continue;if(p.every(([k])=>dn[w+k]))n++;else if(i)break}return n}
-function hero(){const t=today(),p=plan(t),ok=p.filter(([k])=>done[t+k]).length,pc=p.length?Math.round(ok/p.length*100):0,now=new Date(),hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),next=[...C.school[t]].sort().find(c=>c[0].slice(-5)>hm);
+function hero(){const t=today(),p=plan(t),ok=p.filter(([k])=>done[t+k]).length,pc=p.length?Math.round(ok/p.length*100):0,now=new Date(),hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),next=[...C.school[t]].sort().find(c=>c[0].slice(0,5)>hm);
  let ex="";if(C.exam){const n=Math.ceil((new Date(C.exam+"T00:00")-now)/864e5);if(n>=0)ex=`<div>📅 باقي للامتحان: <b>${n}</b> يوم</div>`}
  return `<div class="card hero"><div class="ring" style="--p:${pc}"><b>${pc}%</b></div><div><b>${now.getHours()<12?"صباح الخير":"مساء الخير"}</b><div>🔥 أيام متتالية: <b>${streak()}</b></div>${ex}<div class="mut">${next?"الحصة المقبلة: "+next[1]+' <bdi dir="ltr">'+next[0]+"</bdi>":"لا توجد حصص أخرى اليوم"}</div></div></div>`}
 function clean(o){const n=v=>Math.max(0,+v||0),c=Object.assign(copy(DEF),o);c.dark=!!c.dark;c.trees=!!c.trees;c.vol=n(c.vol);
@@ -259,7 +284,7 @@ function render(){
  }else if(tab=="school"){
   const L=C.school[day];
   h=editing?L.map((c,i)=>{const [f,t]=c[0].split("–");return `<div class="card edit"><input type="time" data-sc="${i},0" value="${f}" aria-label="من"><input type="time" data-sc="${i},1" value="${t}" aria-label="إلى"><input type="text" data-sc="${i},2" value="${c[1]}" aria-label="المادة"><input type="text" data-sc="${i},3" value="${c[2]}" aria-label="القاعة"><button data-del="${i}">🗑️ حذف</button></div>`}).join("")+`<div class="btns"><button id="addclass">➕ زيد حصة</button><button class="on" id="edit">✅ تم</button></div>`
-  :(L.length?L.map(c=>`<div class="card row"><div><b>${c[1]}</b><div class="mut">${c[2]}</div></div><span dir="ltr">${c[0]}</span></div>`).join(""):`<div class="card">لا توجد دراسة في هذا اليوم.</div>`)+`<div class="btns"><button id="edit">✎ تعديل استعمال الزمن</button></div>`;
+  :(L.length?L.map(c=>`<div class="card"><div class="row"><div><b>${c[1]}</b><div class="mut">${c[2]}</div></div><span dir="ltr">${c[0]}</span></div>${slots(c[0]).map(([a,b])=>`<div class="slot" data-live="${a},${b}"><bdi dir="ltr">${clk(a)}–${clk(b)}</bdi><span class="mut"></span><button data-class="${a},${b}" aria-label="مؤقت ${c[1]} ${clk(a)}">⏱️</button></div>`).join("")}</div>`).join(""):`<div class="card">لا توجد دراسة في هذا اليوم.</div>`)+`<div class="btns"><button class="${C.cbell?"on":""}" id="cbell">${C.cbell?"🔔 جرس نهاية كل ساعة: مفعّل":"🔕 جرس نهاية كل ساعة: متوقف"}</button><button id="edit">✎ تعديل استعمال الزمن</button></div>`;
  }else if(tab=="music"){
   h=music();
  }else if(tab=="time"){
@@ -268,7 +293,7 @@ function render(){
  }else{
   h=`<h2>مراجعة يوم ${D[day]} (بالدقائق)</h2><div class="card">`+SUB.map(k=>num("p:"+k,C.plan[day][k]||0,5,S[k])).join("")+`</div><h2>كل يوم (بالساعات)</h2><div class="card">`+[["sleep","النوم"],["road","الطريق"],["misc","أشغال متنوعة"],["phone","الهاتف"],["rest","الراحة"]].map(([k,n])=>num(k,C[k]/60,.25,n)).join("")+`</div><p class="mut">0 دقيقة تحذف المادة من اليوم.</p><div class="btns"><button id="def">${armed?"اضغط مرة أخرى للتأكيد":"استرجاع البرنامج الأصلي"}</button></div><h2>تاريخ الامتحان</h2><div class="card"><input type="date" data-exam value="${C.exam}" aria-label="تاريخ الامتحان"></div><h2>نسخة احتياطية</h2><div class="card"><p class="mut">انسخ الرمز واحفظه عندك، أو ألصق رمزاً محفوظاً ثم اضغط استرجاع.</p><textarea id="bk" rows="3" aria-label="رمز النسخة"></textarea><div class="btns"><button id="copy">نسخ نسختي</button><button id="restore">استرجاع</button></div><div class="mut" id="msg"></div></div>`;
  }
- $("view").innerHTML=h;showAvg();tick();
+ $("view").innerHTML=h;showAvg();tick();school_tick();
 }
 /* اللون والثلج والعبارات */
 function paint(){document.documentElement.style.setProperty("--h",C.hue);document.documentElement.classList.toggle("dark",!!C.dark);document.documentElement.classList.toggle("mono",!!C.mono);if(C.mono)document.documentElement.style.setProperty("--ac",`hsl(0 0% ${C.gray||75}%)`);else document.documentElement.style.removeProperty("--ac");$("trees").toggleAttribute&&$("trees").toggleAttribute("hidden",!C.trees);$("treebtn").textContent=C.trees?"🌳 إخفاء الأشجار":"🌳 إظهار الأشجار";$("snowbtn").textContent=C.snow?"❄ إيقاف الثلج":"❄ تشغيل الثلج"}
@@ -324,6 +349,8 @@ document.addEventListener("click",e=>{
  else if(b.id=="xundo"){const last=Object.keys(log).filter(n=>n.split("|")[1][0]=="x").sort((a,b)=>a.split("|")[1].localeCompare(b.split("|")[1])).pop();if(last){delete log[last];set("log",log);render()}}
  else if(b.id=="zoom"){heatYear=!heatYear;picked="";render()}
  else if(x.date){const m=byDay()[x.date]||0;picked=x.date.split("-").reverse().join("/")+" — راجعت "+dur(m);$("daymsg").textContent=picked}
+ else if(x.class){const [a,z]=x.class.split(",").map(Number),s=nowSec();start("c",day==today()&&s>=a*60&&s<z*60?(z*60-s)/60:z-a)}
+ else if(b.id=="cbell"){C.cbell=!C.cbell;save();if(C.cbell)ding();render()}
  else if(b.id=="pomo")start("o",25);else if(b.id=="fbreak")start("b",5);
  else if(b.id=="copy"){const v=JSON.stringify({cfg:C,done,wk,log});$("bk").value=v;$("bk").select();try{navigator.clipboard.writeText(v).then(()=>$("msg").textContent="تم النسخ",()=>$("msg").textContent="انسخ الرمز يدوياً")}catch(e){$("msg").textContent="انسخ الرمز يدوياً"}}
  else if(b.id=="restore"){try{const o=JSON.parse($("bk").value);if(!o.cfg)throw 0;C=clean(o.cfg);save();if(o.wk==wk){done=Object.assign({},o.done);set("done-"+wk,done)}if(o.log){log={};for(const [n,v] of Object.entries(o.log))if(n.includes("|")&&v&&SUB.includes(v.k))log[n]={k:v.k,m:Math.max(0,+v.m||0)};set("log",log)}paint();render();$("msg").textContent="تم الاسترجاع"}catch(e){$("msg").textContent="الرمز غير صحيح"}}
@@ -342,14 +369,14 @@ document.addEventListener("input",e=>{const t=e.target,x=t.dataset,v=Math.max(0,
  else if(x.k){if(x.k.startsWith("p:"))C.plan[day][x.k.slice(2)]=v;else C[x.k]=x.k=="custom"?v:v*60;save()}});
 document.addEventListener("input",e=>{if(e.target.id=="vol"){C.vol=+e.target.value;save();$("player").volume=C.vol/100;Object.values(amb).forEach(a=>a.out.gain.value=C.vol/100)}});
 document.addEventListener("change",e=>{const el=e.target;
- if(el.id=="bgfile"&&el.files.length){const f=el.files[0];store(f);showBg(f);C.dark=true;C.mono=true;save();paint();$("picker").hidden=true}
+ if(el.id=="bgfile"&&el.files.length){const f=el.files[0];C.matched=0;store(f);showBg(f);$("picker").hidden=true}
  if(el.id=="songs"&&el.files.length){songs.forEach(x=>URL.revokeObjectURL(x.url));songs=[...el.files].map(f=>({name:esc(f.name),url:URL.createObjectURL(f)}));playSong(0)}
  if(el.dataset.sc){const [i,f]=el.dataset.sc.split(",").map(Number),r=C.school[day][i];if(f<2){const p=r[0].split("–");if(el.value)p[f]=el.value;r[0]=p.join("–")}else r[f-1]=esc(el.value);save()}
  if(el.dataset.min){const k=el.dataset.min,id=day+k;C.plan[day][k]=Math.max(0,+el.value||0);save();if(done[id])logIt(id,true)}if(e.target.dataset.exam!=null){C.exam=e.target.value;save()}const c=e.target.dataset.c;if(c){done[c]=e.target.checked;set("done-"+wk,done);logIt(c,done[c]);render();if(done[c])party()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(T&&T.end)awake(true);tick()}});
 const W=["FOCUS","DREAM BIG","BELIEVE","KEEP GOING","DISCIPLINE","YOU CAN","NEVER QUIT","SUCCESS","WORK HARD","STAY STRONG","LEARN","RISE","BE PROUD","HOPE"];
 W.forEach((w,i)=>{const e=document.createElement("span"),size=Math.min(17,92/(w.length*.68));e.textContent=w;e.style.cssText=`top:${1+i*7.1}%;left:${[4,30,10,42,2,36,16][i%7]}%;font-size:${size*(i%3?0.8:1)}vw;--c:calc(var(--h) + ${(i%5)*35});animation-delay:${-i*1.3}s`;$("words").appendChild(e)});
-$("player").addEventListener("ended",()=>playSong(si+1));drawTrees();db("readonly",st=>{const q=st.get("bg");q.onsuccess=()=>{if(q.result)showBg(q.result)}});initLog();paint();render();center();quote();setInterval(quote,20000);setInterval(tick,1000);snow();
+$("player").addEventListener("ended",()=>playSong(si+1));drawTrees();db("readonly",st=>{const q=st.get("bg");q.onsuccess=()=>{if(q.result)showBg(q.result)}});initLog();paint();render();center();quote();setInterval(quote,20000);setInterval(tick,1000);setInterval(school_tick,1000);snow();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body></html>
